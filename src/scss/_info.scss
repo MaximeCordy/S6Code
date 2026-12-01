@@ -99,8 +99,16 @@ body.panel-open img[data-artwork] {
 body.panel-open img[data-artwork]:hover {
   transform: scale(1.08);
   z-index: 99997 !important;
-  outline: 3px solid #111;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+  box-shadow: none;
+}
+
+// Cadre autour de l'image réellement dessinée (et non de sa boîte : avec
+// object-fit: contain la boîte est plus large que l'image). drop-shadow suit
+// les pixels visibles, donc le cadre colle à l'image pour tous les formats.
+img[data-artwork].art-frame,
+body.panel-open img[data-artwork]:hover {
+  filter: drop-shadow(3px 0 0 #111) drop-shadow(-3px 0 0 #111)
+    drop-shadow(0 3px 0 #111) drop-shadow(0 -3px 0 #111);
 }
 
 // ============================================================
@@ -611,4 +619,13 @@ body.panel-open #info-panel {
   color: #555;
   letter-spacing: 0.05em;
   white-space: nowrap;
+}
+
+// Les cartes du panneau sont des ancres : un clic amène à l'œuvre dans la page
+.ip-card {
+  cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
 }

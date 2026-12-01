@@ -41,7 +41,6 @@
     <link rel="stylesheet" href="scss/main.scss" />
   </head>
   <body data-page="4">
-    <canvas></canvas>
 
     <div id="scroll-progress"><div id="scroll-progress-bar"></div></div>
     <a
@@ -100,6 +99,22 @@
                 fill="none"
               />
             </svg>
+          <div class="header-band" data-header-band>
+            <span class="header-band__fill" aria-hidden="true"></span>
+            <div class="header-band__room">
+              <span class="header-band__num">04</span>
+              <span class="header-band__label">Salle précédente</span>
+              <strong class="header-band__title">Maladie</strong>
+            </div>
+            <div class="header-band__hint" aria-hidden="true">
+              <span class="header-band__mouse"></span>
+              <span>Scrollez vers le haut pour revenir en arrière</span>
+            </div>
+            <button type="button" class="header-band__go" data-header-go>
+              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Retour</span>
+            </button>
+          </div>
           </div>
 
           <section class="hero_conversation">
@@ -479,7 +494,7 @@
                 <h2>Associations</h2>
                 <div class="link-text">
                   <a
-                    href="https://clearalzheimers.ca/donate/?gad_source=1&gad_campaignid=21983041861&gbraid=0AAAAApVjIaqCGR5wtuDRVa71UnsVM77Jn&gclid=CjwKCAjwpcTNBhA5EiwAdO1S9sH4J17TPuxxfLDm_1mfD9KE2c94vxS7ra9hbBxoBU2ruV-7Yix-AxoCQz0QAvD_BwE"
+                    href="https://clearalzheimers.ca/donate/"
                   >
                     Clearalzheimers
                   </a>
@@ -580,19 +595,33 @@
             </svg>
           </div>
           <footer class="footer">
-            <div class="scroll-hint-footer">
-              <span>Scroll</span>
-              <div class="line-footer"></div>
-            </div>
             <div class="container">
               <div class="text_nav">
                 <div class="text_central">
-                  <h1>Recommencer la visite</h1>
+                  <p class="footer-thanks">Merci pour la visite</p>
+                  <h1>Une œuvre vous a intrigué ? Ne la perdez pas de vue.</h1>
+                  <p class="footer-restart">Recommencez la visite</p>
                 </div>
               </div>
             </div>
             <div class="footerimg">
               <img decoding="async" loading="lazy" src="image/footer/fusain.png" alt="flower" />
+            </div>
+            <div class="footer-band" data-footer-band>
+              <span class="footer-band__fill" aria-hidden="true"></span>
+              <div class="footer-band__room">
+                <span class="footer-band__label"><span class="footer-band__num">01</span>Pour finir</span>
+                <strong class="footer-band__title">Retour à l'accueil</strong>
+                <span class="footer-band__years">La Galerie des Souvenirs</span>
+              </div>
+              <div class="footer-band__hint" aria-hidden="true">
+                <span class="footer-band__mouse"></span>
+                <span>Continuez à scroller</span>
+              </div>
+              <button type="button" class="footer-band__go" data-footer-go>
+                <span>Recommencer</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
             </div>
             <div class="text_footer">
               <h3>William Utermohlen</h3>

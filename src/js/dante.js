@@ -122,7 +122,6 @@ export function initStickerAnimation() {
       });
     tlSmall.fromTo(imgEl, { rotation: 0 }, { rotation: 360, ease: "none" }, 0.5);
 
-    let waitC = null; // centre du logo en position d'attente (texte épinglé)
     const measureWait = () => {
       if (!titleEl || !bodyEl) return null;
       const a = titleEl.getBoundingClientRect();

@@ -49,8 +49,12 @@ export function initMaladieSlider() {
   imgs.forEach((img) => {
     let reappearTimer = null;
 
+    // voile de l'image (tablette / téléphone) : il suit l'opacité de l'image
+    const item = img.closest(".maladie-slide-item");
+
     img.addEventListener("mouseenter", () => {
       clearTimeout(reappearTimer);
+      if (item) gsap.to(item, { "--dim": 0, duration: 0.7, ease: "power2.out", overwrite: "auto" });
       gsap.to(img, {
         opacity: 0,
         filter: "blur(22px) brightness(1.4)",
@@ -59,6 +63,7 @@ export function initMaladieSlider() {
         overwrite: "auto",
         onComplete: () => {
           reappearTimer = setTimeout(() => {
+            if (item) gsap.to(item, { "--dim": 1, duration: 1.2, ease: "power3.out" });
             gsap.to(img, {
               opacity: 1,
               filter: "blur(0px) brightness(1)",

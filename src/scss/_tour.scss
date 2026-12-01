@@ -1,0 +1,234 @@
+// ============================================================
+// TUTO DE PREMIÈRE VISITE (voir js/tour.js)
+// Même langage que le site : papier clair, filets fins, Poppins en capitales,
+// boutons en pilule (comme « Y aller » / « Retour »).
+// ============================================================
+html.tour-open {
+  overflow: hidden;
+}
+
+.tour {
+  --paper: #f8f6f0;
+  --ink: #313131;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001; // au-dessus de tout, y compris le fil du curseur
+  font-family: Poppins, sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+
+  &--in {
+    opacity: 1;
+  }
+  &--out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  // Projecteur : un cadre transparent dont l'énorme ombre assombrit tout le reste.
+  // L'ombre est très large pour couvrir les coins même sur un écran de téléphone
+  // (son bord est arrondi : trop petite, elle laissait un coin du fond non assombri).
+  &__spot {
+    position: fixed;
+    box-shadow:
+      0 0 0 1.5px rgba(248, 246, 240, 0.9),
+      0 0 0 250vmax rgba(28, 28, 28, 0.74);
+    transition:
+      top 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+      left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+      width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+      height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-radius 0.45s ease;
+    pointer-events: none;
+  }
+
+  // Carte : papier clair. Son cadre (papier + filet fin) est un SVG dessiné par tour.js, avec
+  // des coins arrondis vers l'intérieur comme le cadre de l'accueil.
+  &__card {
+    position: fixed;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    padding: 1.6rem 1.7rem 1.35rem;
+    color: var(--ink);
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  &__frame {
+    position: absolute;
+    inset: 0;
+    z-index: -1; // sous le contenu de la carte
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: visible;
+    pointer-events: none;
+    // fond : papier légèrement transparent (la page assombrie transparaît) ; bords noirs.
+    // Pas d'ombre portée : elle se verrait à travers le fond transparent.
+    path {
+      fill: rgba(248, 246, 240, 0.88);
+      stroke: #000;
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+    }
+  }
+
+  // titre + petits points de progression sur la même ligne
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.55rem;
+  }
+  &__title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  &__text {
+    margin: 0 0 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.55;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem;
+  }
+  &__skip {
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 500 0.66rem/1 Poppins, sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    opacity: 0.65;
+    cursor: pointer;
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  // Petits points de progression
+  &__dots {
+    display: inline-flex;
+    flex: none;
+    gap: 5px;
+    i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      border: 1px solid var(--ink);
+      opacity: 0.45;
+      transition: background 0.3s, opacity 0.3s;
+      &.is-on {
+        background: var(--ink);
+        opacity: 1;
+      }
+    }
+  }
+
+  // Message « Cliquez pour continuer » (remplace l'ancien bouton)
+  &__hint {
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.75;
+    animation: tour-hint 2s ease-in-out infinite;
+  }
+
+  // une phrase par ligne dans le texte
+  &__line {
+    display: block;
+    & + & {
+      margin-top: 0.35rem;
+    }
+  }
+
+  &__skip:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  // Écran d'accueil : la phrase d'introduction du site, dans une carte comme les autres,
+  // sur un fond plus sombre pour qu'elle ressorte du titre
+  &--welcome &__spot {
+    box-shadow: 0 0 0 250vmax rgba(24, 24, 24, 0.9);
+  }
+  &--welcome &__card {
+    padding: 2.2rem 2.4rem 1.6rem;
+    text-align: center;
+  }
+  // petit titre « Bienvenue » centré au-dessus de la phrase, sans les points de progression
+  &--welcome &__head {
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+  &--welcome &__dots {
+    display: none;
+  }
+
+  &--welcome &__text {
+    margin-bottom: 1.5rem;
+    font-size: clamp(1.1rem, 2.3vw, 1.55rem);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
+  &--welcome &__actions {
+    justify-content: center;
+    flex-direction: column-reverse;
+    gap: 1.1rem;
+  }
+
+  // dernière étape : texte centré, sans pied de carte
+  &--final &__card {
+    text-align: center;
+  }
+  &--final &__head {
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+  }
+  &--final &__text {
+    margin-bottom: 0.2rem;
+  }
+
+  &--static,
+  &--static * {
+    transition: none !important;
+  }
+}
+
+@keyframes tour-hint {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour__hint {
+    animation: none;
+  }
+}

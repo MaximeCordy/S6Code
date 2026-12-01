@@ -51,24 +51,6 @@ p {
 }
 
 // ============================================================
-// HERO CANVAS (masque dégradé en haut)
-// ============================================================
-
-.hero_canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  mask-image: linear-gradient(to top, black 0%, black 80%, transparent 100%);
-  -webkit-mask-image: linear-gradient(
-    to top,
-    black 0%,
-    black 80%,
-    transparent 100%
-  );
-}
-
-// ============================================================
 // ABOUT SECTION
 // ============================================================
 
@@ -89,7 +71,6 @@ p {
 }
 
 @media (max-width: 1000px) {
-  .hero-content h2,
   .about p {
     width: calc(100% - 4rem);
   }

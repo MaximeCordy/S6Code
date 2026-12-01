@@ -45,17 +45,32 @@ export function initScrollSection() {
     if (galleryTrack) {
       const maxScroll = galleryTrack.scrollHeight - window.innerHeight;
       targetY = -progress * maxScroll;
+      kickGallery();
     }
   }
 
+  // La boucle s'arrête quand la galerie a rejoint sa cible et repart au scroll suivant.
+  let galleryRunning = false;
   function animateGallery() {
     currentY += (targetY - currentY) * ease;
     if (galleryTrack)
       galleryTrack.style.transform = `translateY(${currentY}px)`;
+    if (Math.abs(targetY - currentY) < 0.05) {
+      currentY = targetY;
+      if (galleryTrack)
+        galleryTrack.style.transform = `translateY(${currentY}px)`;
+      galleryRunning = false;
+      return;
+    }
+    requestAnimationFrame(animateGallery);
+  }
+  function kickGallery() {
+    if (galleryRunning || !galleryTrack) return;
+    galleryRunning = true;
     requestAnimationFrame(animateGallery);
   }
 
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
-  animateGallery();
+  kickGallery();
 }

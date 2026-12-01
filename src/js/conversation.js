@@ -3,6 +3,7 @@
 // ============================================================
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { docTop, scrollToY } from "./goto.js";
 
 export function initConversationSlider() {
   const container = document.querySelector(".container-conversation-slider");
@@ -45,15 +46,23 @@ export function initConversationSlider() {
     gsap.set(p.querySelectorAll("span > span"), { y: "100%" });
   }
 
-  function animateWords(block) {
+  function animateWords(block, delay = 0) {
     const spans = block.querySelectorAll("p span > span");
     if (!spans.length) return;
     gsap.killTweensOf(spans);
     gsap.fromTo(
       spans,
       { y: "100%" },
-      { y: "0%", duration: 1.2, stagger: 0.04, ease: "power4.out" },
+      { y: "0%", duration: 1.2, stagger: 0.04, ease: "power4.out", delay },
     );
+  }
+
+  // Délai avant qu'un texte entrant démarre, pour qu'il n'apparaisse pas « en arrière »
+  // pendant que le texte sortant est encore lisible : on attend qu'il soit en grande
+  // partie parti (même durée / décalage que animateWordsOut).
+  function outgoingDelay(block) {
+    const n = block ? block.querySelectorAll("p span > span").length : 0;
+    return Math.min(1.1, 0.55 * (0.8 + 0.03 * Math.max(n - 1, 0)));
   }
 
   function animateWordsOut(block) {
@@ -85,6 +94,32 @@ export function initConversationSlider() {
     gsap.set(spans, { y: "100%" });
   }
 
+  // Sortie en douceur : un bloc encore visible quand son groupe n'est plus actif (scroll
+  // rapide) s'efface en fondu au lieu d'être coupé net ; ses mots ne sont remis à zéro
+  // qu'une fois invisible. Si on revient dessus entre-temps, le fondu est annulé.
+  function fadeOutBlock(block) {
+    if (block._fade) return;
+    killPendingDelay(block);
+    const spans = block.querySelectorAll("p span > span");
+    block._fade = gsap.to(block, {
+      autoAlpha: 0,
+      duration: 0.45,
+      ease: "power1.out",
+      overwrite: "auto",
+      onComplete: () => {
+        block._fade = null;
+        gsap.killTweensOf(spans);
+        gsap.set(spans, { y: "100%" });
+      },
+    });
+  }
+  function cancelFade(block) {
+    if (block._fade) {
+      block._fade.kill();
+      block._fade = null;
+    }
+  }
+
   const blockVisible = new WeakMap();
   const blockCrossed = new WeakMap();
   const igFaded = new WeakMap();
@@ -112,6 +147,15 @@ export function initConversationSlider() {
     const copyImgs = group.querySelectorAll(".copy-img");
     if (copyImgs.length) gsap.set(copyImgs, { autoAlpha: 0 });
     groupXFired.set(group, [false, false, false]);
+  });
+
+  // Panneau d'infos : une œuvre de ce slider s'affiche quand son groupe est actif ; on amène le
+  // défilement au milieu de ce groupe (les images des autres groupes sont masquées).
+  window.addEventListener("artwork-goto", (e) => {
+    const g = imageGroupes.indexOf(e.detail.img.closest(".image-groupe"));
+    if (g < 0) return;
+    e.preventDefault();
+    scrollToY(docTop(container) + ((g + 0.4) / NUM_GROUPS) * (container.offsetHeight - window.innerHeight));
   });
 
   const lenis = window.__lenis;
@@ -187,7 +231,11 @@ export function initConversationSlider() {
         // ============================================================
         if (!isActive) {
           blocks.forEach((block) => {
-            resetBlock(block);
+            if (block._fade || gsap.getProperty(block, "autoAlpha") > 0) {
+              fadeOutBlock(block);
+            } else {
+              resetBlock(block);
+            }
             blockVisible.set(block, false);
             blockCrossed.set(block, false);
           });
@@ -201,6 +249,7 @@ export function initConversationSlider() {
         // CONV - STAGGER D'APPARITION DES BLOCS
         // ============================================================
         blocks.forEach((block, b) => {
+          cancelFade(block);
           if (blockCrossed.get(block)) return;
 
           const blockStart = b * STAGGER_RATIO;
@@ -251,9 +300,10 @@ export function initConversationSlider() {
               if (blocks[b]) animateWordsOut(blocks[b]);
 
               if (nextBlocks[b]) {
+                cancelFade(nextBlocks[b]);
                 killPendingDelay(nextBlocks[b]);
                 gsap.set(nextBlocks[b], { autoAlpha: 1 });
-                animateWords(nextBlocks[b]);
+                animateWords(nextBlocks[b], outgoingDelay(blocks[b]));
                 blockVisible.set(nextBlocks[b], true);
                 blockCrossed.set(nextBlocks[b], true);
               }

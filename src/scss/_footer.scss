@@ -97,10 +97,12 @@
   z-index: 1;
   display: flex;
   width: 100vw;
+  box-sizing: border-box;
+  padding: 0 calc(6% + 1.5rem); // le texte reste entre les lignes verticales
   height: 80px;
   justify-content: center;
   align-items: center;
-  gap: 268px;
+  gap: clamp(2rem, 14vw, 268px);
   background-color: var(--bg);
   color: #ebebeb;
   font-family: Poppins;
@@ -108,26 +110,6 @@
   font-style: normal;
   font-weight: 500;
   line-height: normal;
-}
-
-.scroll-hint-footer {
-  position: absolute;
-  margin-top: -14%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--bg);
-  font-size: 0.75rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.scroll-hint-footer .line-footer {
-  width: 1px;
-  height: 50px;
-  background: linear-gradient(to bottom, var(--bg), transparent);
-  animation: pulse 2s ease-in-out infinite;
 }
 
 #ligne-h-footer {
@@ -148,5 +130,396 @@
   &:hover,
   &:focus-visible {
     opacity: 0.7;
+  }
+}
+
+// ============================================================
+// BANDE « SALLE SUIVANTE » — au-dessus de la barre noire du pied de page
+// Rappelle qu'on peut scroller (la bande se remplit avec la jauge de scroll)
+// et offre un bouton pour passer directement à la salle suivante.
+// ============================================================
+.footer-band {
+  --accent: var(--bg);
+  --on-accent: #ebebeb;
+  --p: 0;
+  position: relative;
+  z-index: 1;
+  width: 100vw;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1.5rem;
+  // le contenu reste entre les lignes verticales (6 % de chaque bord) ; à droite cela laisse aussi
+  // la place aux boutons fixes (langue / audio / info)
+  padding: 1.15rem calc(6% + 1.5rem);
+  color: var(--accent);
+  border-top: 1px solid var(--accent);
+  // Fond OPAQUE (couleur du fond de la page + léger voile) : le dessin de fleurs du pied de
+  // page passe derrière la bande et n'apparaît plus à travers.
+  --band-bg: #f8f6f0;
+  --band-tint: rgba(49, 49, 49, 0.06);
+  background: linear-gradient(var(--band-tint), var(--band-tint)), var(--band-bg);
+  font-family: Poppins, sans-serif;
+  overflow: hidden;
+
+  // jauge : se remplit pendant que l'on scrolle au-delà de la fin de page
+  &__fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--p) * 100%);
+    background: var(--accent);
+    opacity: 0.1;
+    pointer-events: none;
+    transition: width 0.1s linear;
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 4px;
+    width: calc(var(--p) * 100%);
+    background: var(--accent);
+    pointer-events: none;
+    transition: width 0.1s linear;
+  }
+
+  &__room {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  &__num {
+    padding: 0.1rem 0.45rem;
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+  }
+  &__title {
+    font-size: clamp(1.1rem, 1.9vw, 1.6rem);
+    font-weight: 700;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+  &__years {
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    opacity: 0.65;
+  }
+
+  &__hint {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  &__mouse {
+    position: relative;
+    width: 18px;
+    height: 28px;
+    border: 1.5px solid currentColor;
+    border-radius: 10px;
+    &::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      width: 3px;
+      height: 6px;
+      margin-left: -1.5px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: footer-band-wheel 1.6s ease-in-out infinite;
+    }
+  }
+
+  &__go {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.8rem 0.7rem 1.4rem;
+    border: 0;
+    border-radius: 99px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 600 0.8rem/1 Poppins, sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    white-space: nowrap;
+    svg {
+      position: static;
+      inset: auto;
+      margin: 0;
+      flex: none;
+      width: 18px;
+      height: 18px;
+      max-width: none;
+      box-sizing: content-box;
+      padding: 0.4rem;
+      border-radius: 50%;
+      background: var(--on-accent);
+      color: var(--accent);
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-2px);
+      svg {
+        transform: translateX(4px);
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+  }
+}
+
+// Maladie : fond sombre -> bande en clair pour rester lisible
+[data-barba-namespace="maladie"] .footer-band {
+  --accent: #f8f6f0;
+  --on-accent: #2a2a2a;
+  --band-bg: #313131; // fond de la page Maladie
+  --band-tint: rgba(248, 246, 240, 0.06);
+}
+
+// Autoportrait : fond de page sombre, la bande reprend sa couleur
+[data-barba-namespace="autoportrait"] .footer-band {
+  --band-bg: #171717;
+  --band-tint: rgba(248, 246, 240, 0.06);
+}
+
+@keyframes footer-band-wheel {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateY(9px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-band__mouse::after {
+    animation: none;
+  }
+}
+
+// ============================================================
+// BANDE « SALLE PRÉCÉDENTE » — sous la ligne du haut de page (version discrète)
+// Mêmes principes que la bande du pied de page : rappel du scroll vers le haut,
+// jauge qui se remplit, bouton de retour. Elle ne décale pas la mise en page sur
+// ordinateur (marges négatives) ; sur tablette/téléphone elle prend sa place (_responsive).
+// ============================================================
+// La bande est posée DANS le bloc de la ligne (.ligne-h), en position absolue, juste sous
+// la ligne : elle n'ajoute aucun élément à la mise en page flex de la page.
+.ligne-h {
+  position: relative;
+}
+.header-band {
+  --accent: var(--bg);
+  --on-accent: #ebebeb;
+  --p: 0;
+  --hb-h: 34px;
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  // --hb-shift : place réservée sous la ligne (définie par .ligne-h sur tablette / téléphone)
+  top: calc((100% - var(--hb-shift, 0px)) / 2 + 8px);
+  height: var(--hb-h);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 calc(6% + 1.2rem);
+  color: var(--accent);
+  font-family: Poppins, sans-serif;
+  opacity: 0.75;
+  transition: opacity 0.3s ease;
+
+  &:hover,
+  &:focus-within {
+    opacity: 1;
+  }
+
+  // jauge : un fin trait qui se remplit pendant le scroll vers le haut
+  &__fill {
+    position: absolute;
+    left: calc(6% + 1.2rem);
+    right: calc(6% + 1.2rem);
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(var(--p));
+    opacity: 0.8;
+    pointer-events: none;
+    transition: transform 0.1s linear;
+  }
+
+  &__room {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    font-size: 0.64rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  &__num {
+    padding: 0.05rem 0.4rem;
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    font-size: 0.58rem;
+  }
+  &__label {
+    opacity: 0.65;
+  }
+  &__title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__hint {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  &__mouse {
+    position: relative;
+    width: 12px;
+    height: 20px;
+    border: 1.2px solid currentColor;
+    border-radius: 7px;
+    &::after {
+      content: "";
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      width: 2px;
+      height: 4px;
+      margin-left: -1px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: header-band-wheel 1.6s ease-in-out infinite;
+    }
+  }
+
+  &__go {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.8rem 0.35rem 0.6rem;
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    background: transparent;
+    color: inherit;
+    font: 600 0.62rem/1 Poppins, sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 0.25s ease,
+      color 0.25s ease;
+    svg {
+      position: static;
+      inset: auto;
+      margin: 0;
+      flex: none;
+      width: 14px;
+      height: 14px;
+      max-width: none;
+      transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    &:hover,
+    &:focus-visible {
+      background: var(--accent);
+      color: var(--on-accent);
+      svg {
+        transform: translateX(-3px);
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+  }
+}
+
+// Pages sombres : bande en clair
+[data-barba-namespace="maladie"] .header-band,
+[data-barba-namespace="autoportrait"] .header-band {
+  --accent: #e4e0d6;
+  --on-accent: #1d1d1d;
+}
+
+@keyframes header-band-wheel {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  70%,
+  100% {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-band__mouse::after {
+    animation: none;
+  }
+}
+
+// ============================================================
+// PHOTO DE L'AUTEUR : apparaît sous le curseur au survol du lien « Maxime Cordy » (js/credit-photo.js)
+// ============================================================
+.credit-photo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147482000; // au-dessus du site, sous le tuto et le fil du curseur
+  // taille : voir SIZE dans js/credit-photo.js
+  object-fit: cover;
+  border-radius: 6px;
+  filter: grayscale(1) contrast(1.45) brightness(1.05); // noir et blanc contrasté
+  border: 1px solid #313131;
+  pointer-events: none;
+  visibility: hidden;
+
+  &.is-on {
+    visibility: visible;
   }
 }

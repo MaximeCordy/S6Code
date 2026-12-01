@@ -122,11 +122,11 @@ Contrôle automatique ajouté à ma procédure de test : balayage de chaque page
 
 ## 5. Points d'attention restants (non traités volontairement)
 
-1. **Bruit de fond** : `.bg` charge `http://assets.iceable.com/img/noise-transparent.png` (HTTP + domaine tiers) → bloqué en HTTPS (contenu mixte) et fragile. À télécharger dans `src/image/`.
+1. ~~**Bruit de fond** distant~~ : corrigé, le grain est local (`src/image/noise.png`).
 2. **Vitesse de la section Conversation au doigt** : le `wheelMultiplier 0.03` ne s'applique pas au scroll tactile natif ; la piste a été rallongée (1800vh) pour compenser, à ajuster selon ton ressenti sur téléphone réel.
 3. **Poids des images** (AVIF/PNG plein format partout) : prévoir `srcset` / versions réduites pour la 4G.
-4. `scroll-section.scss` est un doublon de `_dante.scss` (chargé en plus sur Dante, après `main.css`, d'où des sélecteurs plus spécifiques dans `_responsive.scss`).
-5. `footer.scss` / `layout` contiennent des valeurs invalides ignorées (`gap: 5`, `top: 20`, `right: 350`…, sans unité) : sans effet, à nettoyer.
+4. ~~`scroll-section.scss` doublon de `_dante.scss`~~ : supprimé (vérifié : aucun écart de rendu).
+5. ~~Valeurs CSS invalides sans unité~~ : supprimées.
 6. **Non testé sur vrais appareils** : vérifié dans un navigateur émulé (390×844, 820×1180, 844×390, 1440×900). Les gestes tactiles (inertie Draggable, overscroll de changement de page, pinch) et Safari iOS restent à valider sur un téléphone.
 
 ---
@@ -157,7 +157,7 @@ Résultat du build final : `dist/` 24 Mo (dont 13 Mo d'audio), aucun lien/ressou
 2. **HSTS** : `max-age` 180 jours sans `includeSubDomains`, volontairement prudent. À augmenter (1 an) une fois le HTTPS confirmé partout.
 3. **CSP** : `style-src 'unsafe-inline'` est nécessaire (attributs `style=""` dans le HTML). Les scripts, eux, n'ont aucune exception (pas de script inline, pas d'`eval`).
 4. **Audio** (13 Mo) : chargé uniquement au clic sur le bouton ; si l'hébergeur le permet, activer les requêtes `Range` (par défaut sous Apache).
-5. **Images non utilisées** dans le dépôt (ne sont pas publiées) : `ChatGPT Image 14 mars 2026….png` (880 Ko), `maison_site.png`, `MAISON_LOGO.png`, `painting.avif`, `Self-Portrait1960.avif`. `export-text-animation.html` (racine) est une démo isolée chargeant Google Fonts + cdnjs : non publiée, à supprimer ou garder hors du dépôt.
+5. ~~Images et démos inutilisées~~ : supprimées du dépôt (5 images, `export-text-animation.html`, anciens styles et modules Parcel/PostHTML non utilisés).
 6. **Droits d'auteur** : les œuvres de William Utermohlen et les enregistrements audio sont affichés/diffusés tels quels ; vérifier l'autorisation si le site devient public durablement.
 7. **Contraste** : les pages Maladie/Autoportrait utilisent volontairement des gris sur fond sombre (effet de disparition) ; certains textes sont sous le ratio WCAG AA (4,5:1). Choix artistique, à assumer ou à éclaircir légèrement.
 8. **Test réel** : l'ensemble a été testé dans un navigateur émulé ; une passe sur un vrai iPhone/Android (gestes, Safari iOS) reste à faire.

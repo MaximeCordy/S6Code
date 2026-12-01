@@ -4,6 +4,8 @@
 import { initLetterHover } from "./maladie.js";
 
 export function initAutoportraitTitles() {
+  // Autoportrait seulement : la page Conversation partage .hero_conversation mais n'a pas l'effet
+  if (!document.querySelector('[data-barba-namespace="autoportrait"]')) return;
   document
     .querySelectorAll(".hero_conversation h1 .hero-text-part")
     .forEach((el) => {
@@ -203,6 +205,13 @@ export function initAutoportrait() {
     updateUI();
   }
 
+  // Panneau d'infos : amène la caméra de la galerie sur l'œuvre choisie
+  window.addEventListener("artwork-goto", (e) => {
+    if (!e.detail.img.closest(".g-card")) return;
+    e.preventDefault();
+    scrollToCard(parseInt(e.detail.img.dataset.artwork));
+  });
+
   window.addEventListener(
     "scroll",
     () => {
@@ -307,6 +316,7 @@ export function initAutoportrait() {
     }
   });
 
+  let lastTf = "";
   (function loop() {
     if (!drag) {
       tgtY += velY;
@@ -315,7 +325,12 @@ export function initAutoportrait() {
     }
     camX += (tgtX - camX) * LERP;
     camY += (tgtY - camY) * LERP;
-    cvsEl.style.transform = `translate3d(${camX}px,${camY}px,0) scale(${zoom})`;
+    // au repos (caméra arrivée) on n'écrit plus de style : pas de recalcul inutile par image
+    const tf = `translate3d(${camX.toFixed(2)}px,${camY.toFixed(2)}px,0) scale(${zoom})`;
+    if (tf !== lastTf) {
+      cvsEl.style.transform = tf;
+      lastTf = tf;
+    }
     requestAnimationFrame(loop);
   })();
 

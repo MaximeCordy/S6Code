@@ -18,6 +18,10 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Draggable } from "gsap/Draggable";
 import Lenis from "lenis";
 import { initInfoPanel } from "./info.js";
+import { initCursor } from "./cursor.js";
+import { initPixelTouch } from "./pixel-touch.js";
+import { initTour } from "./tour.js";
+import { initCreditPhoto } from "./credit-photo.js";
 import { initMaladieSlider, initMaladieTitle } from "./maladie.js";
 import { initAutoportrait, initAutoportraitTitles } from "./autoportrait.js";
 import { showTimelineNav } from "./timeline.js";
@@ -42,6 +46,9 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 
 const isTouch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 const isPhoneQuery = window.matchMedia("(max-width: 1024px)"); // ≤1024 = slider mis à l'échelle
+
+// Effet de pixels poussés au survol des images (souris uniquement, rien au repos) : voir pixel-touch.js
+initPixelTouch();
 
 // ============================================================
 // MAIN - CONFIG PAGES ET NAVIGATION
@@ -99,16 +106,28 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-if (layerBg && layerFg && !isTouch) {
-  (function animate() {
-    cBgX = lerp(cBgX, tBgX, LERP);
-    cBgY = lerp(cBgY, tBgY, LERP);
-    cFgX = lerp(cFgX, tFgX, LERP);
-    cFgY = lerp(cFgY, tFgY, LERP);
-    layerBg.style.transform = `translate(${cBgX}px,${cBgY}px)`;
-    layerFg.style.transform = `translate(${cFgX}px,${cFgY}px)`;
-    requestAnimationFrame(animate);
-  })();
+// Boucle de parallaxe : elle s'arrête quand tout est arrivé à sa cible (souris immobile)
+// et redémarre au mouvement suivant, au lieu de tourner à chaque image pour rien.
+let parallaxRunning = false;
+function animateParallax() {
+  cBgX = lerp(cBgX, tBgX, LERP);
+  cBgY = lerp(cBgY, tBgY, LERP);
+  cFgX = lerp(cFgX, tFgX, LERP);
+  cFgY = lerp(cFgY, tFgY, LERP);
+  layerBg.style.transform = `translate(${cBgX}px,${cBgY}px)`;
+  layerFg.style.transform = `translate(${cFgX}px,${cFgY}px)`;
+  const settled =
+    Math.abs(tBgX - cBgX) + Math.abs(tBgY - cBgY) + Math.abs(tFgX - cFgX) + Math.abs(tFgY - cFgY) < 0.01;
+  if (settled) {
+    parallaxRunning = false;
+    return;
+  }
+  requestAnimationFrame(animateParallax);
+}
+function kickParallax() {
+  if (!layerBg || !layerFg || isTouch || parallaxRunning) return;
+  parallaxRunning = true;
+  requestAnimationFrame(animateParallax);
 }
 
 document.addEventListener("mousemove", (e) => {
@@ -118,6 +137,7 @@ document.addEventListener("mousemove", (e) => {
   tBgY = -ny * SPEED_BG;
   tFgX = -nx * SPEED_FG;
   tFgY = -ny * SPEED_FG;
+  kickParallax();
 });
 
 document.addEventListener("mouseleave", () => {
@@ -125,6 +145,7 @@ document.addEventListener("mouseleave", () => {
   tBgY = 0;
   tFgX = 0;
   tFgY = 0;
+  kickParallax();
 });
 
 // ============================================================
@@ -219,7 +240,8 @@ export function initScrollPin() {
           trigger: ".pinned-section",
           start: "top top",
           end: "bottom bottom",
-          scrub: isDante ? 1.8 * speed : 0.8 * speed,
+          // tactile : le défilement est déjà natif, un fort retard de scrub donne une impression de saccade
+          scrub: isTouch ? 0.35 : isDante ? 1.8 * speed : 0.8 * speed,
           invalidateOnRefresh: true,
         },
       },
@@ -360,11 +382,16 @@ function initSVGLine(scope, axis = "y", strength = 0.5) {
     return `M${p0.x},${p0.y} Q${p1.x},${p1.y} ${p2.x},${p2.y}`;
   }
 
+  // Ne réécrit le tracé que s'il a changé : sans cela, chaque ligne (une dizaine par
+  // page) forçait un repaint SVG à chaque image, même au repos.
+  let lastD = "";
   function render() {
     if (axis === "y") {
       p1.y += (target - p1.y) * strength;
     }
     const d = curveString();
+    if (d === lastD) return;
+    lastD = d;
     path.setAttribute("d", d);
     hit.setAttribute("d", d);
   }
@@ -466,157 +493,6 @@ function initSliderAnimation() {
 }
 
 // ============================================================
-// MAIN - CURSEUR PERSONNALISÉ
-// ============================================================
-const cursorConfigs = {
-  index: {
-    pointsNumber: 5,
-    widthFactor: 0.5,
-    spring: 0.4,
-    friction: 0.5,
-    strokeStyle: "rgba(0, 0, 0, 0.85)",
-  },
-  dante: {
-    pointsNumber: 5,
-    widthFactor: 0.5,
-    spring: 0.4,
-    friction: 0.5,
-    strokeStyle: "rgb(255, 0, 0)",
-  },
-  conversation: {
-    pointsNumber: 5,
-    widthFactor: 0.5,
-    spring: 0.4,
-    friction: 0.3,
-    strokeStyle: "rgb(255, 250, 103)",
-  },
-  maladie: {
-    pointsNumber: 5,
-    widthFactor: 0.5,
-    spring: 0.4,
-    friction: 0.15,
-    strokeStyle: "#555555",
-  },
-  autoportrait: {
-    pointsNumber: 5,
-    widthFactor: 0.5,
-    spring: 0.3,
-    friction: 0.14,
-    strokeStyle: "#272727",
-  },
-};
-
-let cursorAnimationId = null;
-let cursorMouseMoved = false;
-let cursorIdleTimer = null;
-const CURSOR_IDLE_DELAY = 6000;
-const cursorPointer = {
-  x: 0.5 * window.innerWidth,
-  y: 0.5 * window.innerHeight,
-};
-
-function resetCursorIdleTimer() {
-  clearTimeout(cursorIdleTimer);
-  cursorIdleTimer = setTimeout(() => {
-    cursorMouseMoved = false;
-  }, CURSOR_IDLE_DELAY);
-}
-
-function onCursorClick(e) {
-  cursorPointer.x = e.clientX;
-  cursorPointer.y = e.clientY;
-}
-
-function onCursorMouseMove(e) {
-  cursorMouseMoved = true;
-  cursorPointer.x = e.clientX;
-  cursorPointer.y = e.clientY;
-  resetCursorIdleTimer();
-}
-
-function onCursorTouchMove(e) {
-  cursorMouseMoved = true;
-  cursorPointer.x = e.targetTouches[0].clientX;
-  cursorPointer.y = e.targetTouches[0].clientY;
-  resetCursorIdleTimer();
-}
-
-window.addEventListener("click", onCursorClick);
-window.addEventListener("mousemove", onCursorMouseMove);
-window.addEventListener("touchmove", onCursorTouchMove);
-
-function initCursor(namespace) {
-  // Curseur "fil" = effet souris : inutile (et coûteux) au doigt.
-  if (isTouch) return;
-  if (cursorAnimationId) {
-    cancelAnimationFrame(cursorAnimationId);
-    cursorAnimationId = null;
-  }
-
-  const canvas = document.querySelector("canvas");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const params = cursorConfigs[namespace] || cursorConfigs.index;
-
-  const trail = new Array(params.pointsNumber);
-  for (let i = 0; i < params.pointsNumber; i++) {
-    trail[i] = { x: cursorPointer.x, y: cursorPointer.y, dx: 0, dy: 0 };
-  }
-
-  function setupCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-
-  setupCanvas();
-  window.removeEventListener("resize", setupCanvas);
-  window.addEventListener("resize", setupCanvas);
-
-  function update(t) {
-    if (!cursorMouseMoved) {
-      cursorPointer.x =
-        (0.5 + 0.3 * Math.cos(0.0008 * t) * Math.sin(0.002 * t)) *
-        window.innerWidth;
-      cursorPointer.y =
-        (0.5 + 0.2 * Math.cos(0.002 * t) + 0.1 * Math.cos(0.004 * t)) *
-        window.innerHeight;
-    }
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = params.strokeStyle;
-
-    trail.forEach((p, pIdx) => {
-      const prev = pIdx === 0 ? cursorPointer : trail[pIdx - 1];
-      const spring = pIdx === 0 ? 0.4 * params.spring : params.spring;
-      p.dx += (prev.x - p.x) * spring;
-      p.dy += (prev.y - p.y) * spring;
-      p.dx *= params.friction;
-      p.dy *= params.friction;
-      p.x += p.dx;
-      p.y += p.dy;
-    });
-
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(trail[0].x, trail[0].y);
-
-    for (let i = 1; i < trail.length - 1; i++) {
-      const xc = 0.5 * (trail[i].x + trail[i + 1].x);
-      const yc = 0.5 * (trail[i].y + trail[i + 1].y);
-      ctx.quadraticCurveTo(trail[i].x, trail[i].y, xc, yc);
-      ctx.lineWidth = params.widthFactor * (params.pointsNumber - i);
-      ctx.stroke();
-    }
-    ctx.lineTo(trail[trail.length - 1].x, trail[trail.length - 1].y);
-    ctx.stroke();
-
-    cursorAnimationId = window.requestAnimationFrame(update);
-  }
-
-  cursorAnimationId = window.requestAnimationFrame(update);
-}
-
-// ============================================================
 // MAIN - NAVIGATION ENTRE PAGES
 // ============================================================
 function getNextPage(currentNamespace) {
@@ -678,6 +554,16 @@ function makeTouchFeeder(handler) {
 }
 let footerTouch = null;
 let headerTouch = null;
+
+// La bande « salle suivante » se remplit avec la jauge de scroll du pied de page.
+function setHeaderBandProgress(ratio) {
+  const band = document.querySelector("[data-header-band]");
+  if (band) band.style.setProperty("--p", String(Math.min(Math.max(ratio, 0), 1)));
+}
+function setFooterBandProgress(ratio) {
+  const band = document.querySelector("[data-footer-band]");
+  if (band) band.style.setProperty("--p", String(Math.min(Math.max(ratio, 0), 1)));
+}
 function bindTouch(feeder) {
   window.addEventListener("touchstart", feeder.start, { passive: true });
   window.addEventListener("touchmove", feeder.move, { passive: true });
@@ -699,6 +585,7 @@ function resetFooterProgress() {
   const { progressEl, progressBarEl } = getOrCreateProgressBar();
   progressEl.classList.remove("visible");
   progressBarEl.style.width = "0%";
+  setFooterBandProgress(0);
 }
 
 function getOrCreateHeaderProgressBar() {
@@ -722,6 +609,7 @@ function resetHeaderProgress() {
   const { progressEl, progressBarEl } = getOrCreateHeaderProgressBar();
   progressEl.classList.remove("visible");
   progressBarEl.style.width = "0%";
+  setHeaderBandProgress(0);
 }
 
 function triggerPrevPage() {
@@ -753,6 +641,7 @@ function onHeaderWheel(e) {
 
   const pct = (headerScrollAccum / HEADER_SCROLL_THRESHOLD) * 100;
   progressBarEl.style.width = pct + "%";
+  setHeaderBandProgress(pct / 100);
 
   if (headerScrollAccum >= HEADER_SCROLL_THRESHOLD) {
     triggerPrevPage();
@@ -786,6 +675,7 @@ function onFooterWheel(e) {
 
   const pct = (footerScrollAccum / FOOTER_SCROLL_THRESHOLD) * 100;
   progressBarEl.style.width = pct + "%";
+  setFooterBandProgress(pct / 100);
 
   if (footerScrollAccum >= FOOTER_SCROLL_THRESHOLD) {
     triggerNextPage();
@@ -928,6 +818,9 @@ barba.init({
 
         showTimelineNav();
         initInfoPanel();
+        initCreditPhoto();
+        // Première visite de l'accueil : petit tuto des commandes (une seule fois)
+        if (data.next.namespace === "index") setTimeout(() => initTour(lenis), 900);
       },
 
       async leave(data) {
@@ -1217,7 +1110,35 @@ function setScrollSpeed(namespace) {
 // MAIN - FOOTER SLOW SCROLL + PARALLAXE IMAGE
 // ============================================================
 // Raccourci tactile/clavier : le titre "Découvrir la suite" ouvre la page suivante.
+function initFooterBandButton() {
+  const btn = document.querySelector("[data-footer-go]");
+  if (!btn || btn.dataset.ready) return;
+  btn.dataset.ready = "true";
+  btn.addEventListener("click", () => {
+    if (isTransitioning) return;
+    if (!currentPageNamespace) {
+      currentPageNamespace = document.querySelector("[data-barba-namespace]")?.dataset.barbaNamespace;
+    }
+    triggerNextPage();
+  });
+}
+
+function initHeaderBandButton() {
+  const btn = document.querySelector("[data-header-go]");
+  if (!btn || btn.dataset.ready) return;
+  btn.dataset.ready = "true";
+  btn.addEventListener("click", () => {
+    if (isTransitioning) return;
+    if (!currentPageNamespace) {
+      currentPageNamespace = document.querySelector("[data-barba-namespace]")?.dataset.barbaNamespace;
+    }
+    triggerPrevPage();
+  });
+}
+
 function initFooterTap() {
+  initFooterBandButton();
+  initHeaderBandButton();
   const target = document.querySelector(".text_nav .text_central");
   if (!target || target.dataset.tapReady) return;
   if (!getNextPage(currentPageNamespace || document.querySelector("[data-barba-namespace]")?.dataset.barbaNamespace)) return;
@@ -1282,14 +1203,14 @@ function initS3Overlay() {
   if (!s3) return;
   gsap.fromTo(
     s3,
-    { y: "40vh" },
+    { y: "14vh" }, // 40vh laissait un grand vide entre le texte de S2 et la section rouge
     {
       y: 0,
       ease: "none",
       scrollTrigger: {
         trigger: s3,
         start: "top bottom",
-        end: "top top",
+        end: "top 45%",
         scrub: true,
       },
     },

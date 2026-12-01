@@ -42,7 +42,6 @@
   </head>
 
   <body data-page="0">
-    <canvas></canvas>
 
     <div id="scroll-progress"><div id="scroll-progress-bar"></div></div>
     <a
@@ -119,28 +118,27 @@
               "
             ></svg>
             <h1>
-              La Galerie
-              <span class="bubble" id="bubble">
-                <img decoding="async"
-                  class="layer-bg"
-                  id="layerBg"
-                  src="image/plaine.png"
-                  alt=""
-                />
-                <img decoding="async"
-                  class="layer-fg"
-                  id="layerFg"
-                  src="image/maisonplaine.png"
-                  alt=""
-                />
+              <span class="hero-row"><span class="hero-text-part">La Galerie</span></span>
+              <span class="hero-row">
+                <span class="hero-text-part">des</span>
+                <span class="bubble" id="bubble">
+                  <img decoding="async"
+                    class="layer-bg"
+                    id="layerBg"
+                    src="image/plaine.png"
+                    alt=""
+                  />
+                  <img decoding="async"
+                    class="layer-fg"
+                    id="layerFg"
+                    src="image/maisonplaine.png"
+                    alt=""
+                  />
+                </span>
               </span>
-              des souvenirs
+              <span class="hero-row"><span class="hero-text-part">souvenirs</span></span>
             </h1>
-            <h2 data-animate-text="">
-              Bienvenue dans la Galerie des Souvenirs, un musée immersif, où
-              chaque salle raconte une histoire et chaque œuvre devient un
-              indice, où l'art de William révèle peu à peu un destin tragique.
-            </h2>
+            <p class="hero-duration">Durée de la visite : environ 20 minutes</p>
 
             <div class="scroll-hint">
               <span>Scroll</span>
@@ -531,10 +529,6 @@
           </svg>
         </div>
         <footer class="footer">
-          <div class="scroll-hint-footer">
-            <span>Scroll</span>
-            <div class="line-footer"></div>
-          </div>
           <div class="container">
             <div class="text_nav">
               <div class="text_central">
@@ -544,6 +538,22 @@
           </div>
           <div class="footerimg">
             <img decoding="async" loading="lazy" src="image/footer/fusain.png" alt="flower" />
+          </div>
+          <div class="footer-band" data-footer-band>
+            <span class="footer-band__fill" aria-hidden="true"></span>
+            <div class="footer-band__room">
+              <span class="footer-band__label"><span class="footer-band__num">02</span>Prochaine salle</span>
+              <strong class="footer-band__title">Dante et Mummers</strong>
+              <span class="footer-band__years">1964 – 1970</span>
+            </div>
+            <div class="footer-band__hint" aria-hidden="true">
+              <span class="footer-band__mouse"></span>
+              <span>Continuez à scroller</span>
+            </div>
+            <button type="button" class="footer-band__go" data-footer-go>
+              <span>Y aller</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
           </div>
           <div class="text_footer">
             <h3>William Utermohlen</h3>

@@ -1,4 +1,6 @@
 import { t } from "./i18n.js";
+import gsap from "gsap";
+import { docTop, scrollToY } from "./goto.js";
 
 // ============================================================
 // INFO — ŒUVRES PAR SECTION
@@ -1260,7 +1262,7 @@ export function initInfoPanel() {
   const mouseoverHandler = (e) => {
     const img = e.target.closest("img[data-artwork]");
     if (!img) return;
-    img.style.outline = "3px solid #111";
+    img.classList.add("art-frame");
     highlightCard(parseInt(img.dataset.artwork));
   };
   document.addEventListener("mouseover", mouseoverHandler);
@@ -1273,7 +1275,7 @@ export function initInfoPanel() {
   const mouseoutHandler = (e) => {
     const img = e.target.closest("img[data-artwork]");
     if (!img) return;
-    img.style.outline = "";
+    img.classList.remove("art-frame");
     highlightCard(selectedIndex);
   };
   document.addEventListener("mouseout", mouseoutHandler);
@@ -1293,7 +1295,7 @@ export function initInfoPanel() {
     const index = parseInt(card.dataset.card);
     const img = getImgInActiveSection(index);
     if (img) {
-      img.style.outline = "3px solid #111";
+      img.classList.add("art-frame");
       img.style.transform = "scale(1.08)";
     }
     highlightCard(index);
@@ -1311,7 +1313,7 @@ export function initInfoPanel() {
     const index = parseInt(card.dataset.card);
     const img = getImgInActiveSection(index);
     if (img) {
-      img.style.outline = "";
+      img.classList.remove("art-frame");
       img.style.transform = "";
     }
     highlightCard(selectedIndex);
@@ -1333,7 +1335,20 @@ export function initInfoPanel() {
     const img =
       e.target.closest("img[data-artwork]") ||
       e.target.closest(".pic")?.querySelector("img[data-artwork]");
-    if (!img) return;
+    if (!img) {
+      // clic sur une zone vide (grise) pendant que le panneau est ouvert : on le ferme
+      if (
+        document.body.classList.contains("panel-open") &&
+        !e.target.closest(
+          "#info-panel, a, button, input, label, #tl-nav, .audio-popup, [data-cursor]",
+        )
+      ) {
+        selectedIndex = -1;
+        document.body.classList.remove("panel-open");
+        setBtnText(toggle, "i");
+      }
+      return;
+    }
     const index = parseInt(img.dataset.artwork);
     document.body.classList.add("panel-open");
     setBtnText(toggle, "✕");
@@ -1360,6 +1375,107 @@ export function initInfoPanel() {
     event: "click",
     handler: clickHandler,
   });
+
+  // ============================================================
+  // INFO - CLIC SUR UNE CARTE --> TÉLÉPORTATION VERS L'ŒUVRE
+  // ============================================================
+  // Le panneau sert d'ancre : cliquer une œuvre de la liste amène directement à son tableau.
+
+  // Position de défilement qui amène l'image à l'écran, selon la façon dont la section la place.
+  function scrollTargetFor(img) {
+    const vh = window.innerHeight;
+    // cartes qui montent pendant le défilement d'une section épinglée (accueil, Dante)
+    const card = img.closest(".img-card");
+    const pinned = card?.closest(".pinned-section");
+    if (card && pinned) {
+      // mêmes formules que initScrollPin (main.js) : départ / arrivée de chaque carte, et accélération
+      // « power2.out » sur Dante. On retrouve le moment où le centre de la carte croise le milieu
+      // de l'écran.
+      const cards = [...pinned.querySelectorAll(".img-card")];
+      const i = cards.indexOf(card);
+      const isDante = !!pinned.querySelector(".image-track--dante");
+      const spread = isDante && window.innerWidth <= 1024;
+      const start = spread
+        ? vh * (1.1 + i * 0.8)
+        : isDante
+          ? vh * (1.2 + i * 0.2)
+          : vh * (0.8 + i * 0.15);
+      const end = spread
+        ? -vh * (0.55 + i * 0.05)
+        : isDante
+          ? -vh * (0.15 + i * 0.08)
+          : -vh * (0.3 + i * 0.1);
+      // position du centre de la carte SANS décalage, mesurée dans le cadre épinglé (qui, une fois
+      // épinglé, colle au haut de l'écran : on ne dépend donc pas de l'endroit où on se trouve)
+      const r = card.getBoundingClientRect();
+      const wrap = (pinned.querySelector(".pinned-wrapper") || pinned).getBoundingClientRect();
+      const baseCenter = r.top - wrap.top + r.height / 2 - gsap.getProperty(card, "y");
+      const needed = vh / 2 - baseCenter; // décalage vertical qui amène la carte au milieu
+      const e = Math.min(Math.max((start - needed) / (start - end), 0.02), 0.98);
+      const p = isDante ? 1 - Math.sqrt(1 - e) : e;
+      return docTop(pinned) + p * (pinned.offsetHeight - vh);
+    }
+    // galerie verticale de Dante : le défilement de la section fait glisser la piste
+    const item = img.closest(".gallery-item");
+    const track = item?.closest(".horizontal-gallery__track");
+    const lock = item?.closest(".scroll-lock");
+    if (item && track && lock) {
+      const maxScroll = track.scrollHeight - vh;
+      const itemTop = item.getBoundingClientRect().top - track.getBoundingClientRect().top;
+      const p = Math.min(Math.max((itemTop + item.offsetHeight / 2 - vh / 2) / Math.max(maxScroll, 1), 0), 1);
+      return docTop(lock) + p * (lock.offsetHeight - vh);
+    }
+    // cas général : l'image est visible dans la page, on la centre à l'écran
+    const r = img.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return window.scrollY + r.top + r.height / 2 - vh / 2;
+    return null;
+  }
+
+  function goToArtwork(index) {
+    const img = getImgInActiveSection(index);
+    if (!img) return;
+    // certaines sections (conversation, autoportrait) savent mieux où se trouve l'image
+    const handled = !window.dispatchEvent(
+      new CustomEvent("artwork-goto", { detail: { img, index, section: currentSection }, cancelable: true }),
+    );
+    if (!handled) {
+      let y = scrollTargetFor(img);
+      if (y == null) {
+        const sec = document.querySelector(`section[data-section="${currentSection}"]`);
+        y = sec ? docTop(sec) : window.scrollY;
+      }
+      scrollToY(y);
+    }
+    // l'image s'encadre un instant à l'arrivée
+    selectedIndex = index;
+    highlightCard(index);
+    setTimeout(() => {
+      img.classList.add("art-frame");
+      setTimeout(() => img.classList.remove("art-frame"), 1800);
+    }, 500);
+    // sur téléphone le volet cacherait l'œuvre : on le referme
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      document.body.classList.remove("panel-open");
+      setBtnText(toggle, "i");
+    }
+  }
+
+  const cardClickHandler = (e) => {
+    const card = e.target.closest(".ip-card");
+    if (!card) return;
+    goToArtwork(parseInt(card.dataset.card));
+  };
+  const cardKeyHandler = (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const card = e.target.closest(".ip-card");
+    if (!card) return;
+    e.preventDefault();
+    goToArtwork(parseInt(card.dataset.card));
+  };
+  ipBody.addEventListener("click", cardClickHandler);
+  ipBody.addEventListener("keydown", cardKeyHandler);
+  infoPanelListeners.push({ element: ipBody, event: "click", handler: cardClickHandler });
+  infoPanelListeners.push({ element: ipBody, event: "keydown", handler: cardKeyHandler });
   // ============================================================
   // INFO - MISE A JOUR PAR SECTIONS
   // ============================================================
@@ -1375,7 +1491,7 @@ export function initInfoPanel() {
       ipBody.innerHTML = d.oeuvres
         .map(
           (o, idx) => `
-          <div class="ip-card" data-card="${idx}">
+          <div class="ip-card" data-card="${idx}" role="button" tabindex="0">
             <div class="ip-card-title">${t(o.titre)}</div>
             <div class="ip-card-artist">${t(o.artiste)}</div>
             ${o.infos

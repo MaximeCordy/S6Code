@@ -25,12 +25,9 @@
 }
 
 // ============================================================
-// TOUCH — pas de curseur-trail, pas de tooltips au survol
+// TOUCH — pas de tooltips au survol
 // ============================================================
 @include touch {
-  canvas {
-    display: none;
-  }
   #info-toggle::after,
   #audio-toggle::after,
   #lang-toggle::after {
@@ -370,8 +367,7 @@
   .hero_index,
   .hero_dante,
   .hero_conversation,
-  .hero_maladie,
-  .hero_autoportrait {
+  .hero_maladie {
     height: 80svh;
     min-height: 28rem;
   }
@@ -384,11 +380,7 @@
     letter-spacing: -0.025em;
     max-width: 88%;
   }
-  .hero_autoportrait h1 {
-    max-width: 90%;
-  }
 
-  .hero_index h2,
   .hero_dante h2,
   .hero_conversation h2,
   .hero_maladie h2 {
@@ -457,8 +449,7 @@
   .hero_index,
   .hero_dante,
   .hero_conversation,
-  .hero_maladie,
-  .hero_autoportrait {
+  .hero_maladie {
     height: 80svh;
     min-height: 28rem;
     padding: 0;
@@ -466,7 +457,6 @@
   .scroll-hint {
     bottom: 3.6rem;
   }
-  .hero_index h2,
   .hero_dante h2,
   .hero_conversation h2,
   .hero_maladie h2 {
@@ -532,6 +522,13 @@
   // Dante : 6 cartes qui passent à la suite -> plus de course de scroll
   body[data-page="1"] .pinned-section {
     height: 380vh;
+  }
+  // Index : le groupe titre + texte est centré dans l'écran épinglé, ce qui laissait un grand vide
+  // au-dessus (après la grille de S1) et en dessous (avant la section rouge). On remonte la
+  // section et on avance la suivante ; l'épinglage (start/end) et les cartes ne changent pas.
+  body[data-page="0"] .pinned-section {
+    margin-top: -20vh;
+    margin-bottom: -22vh;
   }
   // Sur desktop le titre flotte au-dessus du bloc de texte grâce à un
   // margin-top en % de la largeur ; en portrait ce calcul s'effondre (titre et
@@ -767,9 +764,6 @@
       font-weight: 500;
     }
   }
-  .scroll-hint-footer {
-    margin-top: -37%; // sous « Découvrir la suite », hors des fleurs
-  }
 }
 
 // ============================================================
@@ -798,16 +792,6 @@
   body .scroll-lock {
     background-size: 100% 100%;
     background-position: 0 0;
-  }
-  // Galerie à GAUCHE (le pouce de la main droite scrolle sur la droite : à
-  // droite on ouvrait des tableaux par erreur) et texte en haut à DROITE.
-  body .scroll-lock__header {
-    left: auto;
-    right: 1rem;
-    bottom: 5.5rem;
-  }
-  body .scroll-lock__logo {
-    width: 52px;
   }
   body .text-stage {
     // Haut du texte à 50svh - 40px : le logo (posé par dante.js, LAND_Y) se
@@ -839,11 +823,12 @@
   }
 
   // --- Mummers : collage déplaçable, positions en vw pour suivre la largeur ---
+  // Collage resserré : moins de vide entre les images, et images un peu plus petites
   .Section-mummers {
     max-width: 100%;
     width: 100%;
     padding: 56px 5% 0;
-    height: 330vw;
+    height: 258vw;
   }
   .title {
     font-size: clamp(2.4rem, 11vw, 6.5rem);
@@ -858,34 +843,34 @@
     margin-top: 1.25rem;
   }
   .row-big .pic:nth-child(1) {
-    width: 46%;
-    top: 84vw;
-    left: 3%;
-  }
-  .row-big .pic:nth-child(2) {
-    width: 44%;
-    top: 96vw;
-    left: 52%;
-  }
-  .row-small .pic:nth-child(1) {
-    width: 52%;
-    top: 158vw;
+    width: 35%;
+    top: 62vw;
     left: 6%;
   }
+  .row-big .pic:nth-child(2) {
+    width: 33%;
+    top: 71vw;
+    left: 56%;
+  }
+  .row-small .pic:nth-child(1) {
+    width: 39%;
+    top: 117vw;
+    left: 8%;
+  }
   .row-small .pic:nth-child(2) {
-    width: 32%;
-    top: 170vw;
+    width: 24%;
+    top: 124vw;
     left: 62%;
   }
   .row-small .pic:nth-child(3) {
-    width: 62%;
-    top: 222vw;
+    width: 46%;
+    top: 163vw;
     left: 30%;
   }
   .row-small .pic:nth-child(4) {
-    width: 44%;
-    top: 285vw;
-    left: 8%;
+    width: 33%;
+    top: 211vw;
+    left: 10%;
   }
 
   // --- texte "Les Mummers…" : trois paragraphes en colonne ---
@@ -1274,7 +1259,6 @@
   }
   // Tablette/téléphone : pas de survol, les textes sont donc posés directement
   // dans leur état « hover » (couleur plus claire, lisible sur le fond sombre).
-  .hero_autoportrait h1,
   .g-tl-yr,
   .text-end p,
   .info-avant-footer h1,
@@ -1351,7 +1335,6 @@
     animation: none;
   }
   .scroll-hint .line,
-  .scroll-hint-footer .line-footer,
   #info-toggle::before {
     animation: none;
   }
@@ -1450,8 +1433,227 @@ html[lang="en"] .hero_index h1 {
   .hero_index h1 {
     font-size: clamp(2.4rem, 11.5vw, 7.5rem);
   }
-  .hero_index h2 {
-    font-size: 0.9rem;
-    margin-top: 0.9rem;
+}
+
+// ============================================================
+// BANDE « SALLE SUIVANTE » (pied de page)
+// ============================================================
+@include tablet {
+  .footer-band {
+    gap: 1rem;
+    &__hint {
+      letter-spacing: 0.14em;
+    }
+  }
+}
+@include phone {
+  .footer-band {
+    grid-template-columns: 1fr auto;
+    gap: 0.9rem 1rem;
+    padding: 1rem 5%;
+    &__hint {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      justify-content: center;
+      font-size: 0.62rem;
+    }
+    &__go {
+      padding: 0.55rem 0.6rem 0.55rem 1.1rem;
+      font-size: 0.72rem;
+    }
+    &__years {
+      font-size: 0.72rem;
+    }
+  }
+}
+
+// ============================================================
+// PERFORMANCE TACTILE / PETITS ÉCRANS (fluidité des sliders)
+// ============================================================
+@include tablet {
+  // Bruit de fond : un calque de 200% x 200vh redessiné en boucle par-dessus tout le
+  // site saturait le GPU des téléphones. On garde le grain mais sur la taille de
+  // l'écran et sans animation.
+  .bg {
+    animation: none;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.85;
+    transform: none;
+  }
+
+  // Slider Maladie : le filtre brightness() sur chaque image d'une piste en mouvement
+  // est recalculé à chaque image. Un voile noir équivaut à brightness(0.65) sans coût.
+  .maladie-slide-item {
+    position: relative;
+    // quand l'image s'efface au survol (effet de fumée), il reste un carré gris très léger,
+    // proche du fond de la page, au lieu d'un carré noir
+    background: #3b3b3b;
+    img {
+      filter: none;
+      will-change: auto;
+    }
+    // le voile s'efface en même temps que l'image (--dim animé par maladie.js)
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      opacity: var(--dim, 1);
+      pointer-events: none;
+    }
+  }
+
+  // Pistes en défilement : calque propre, transformé uniquement par le compositeur
+  .maladie-slider-track,
+  .conversation-slider-track {
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+}
+
+// ============================================================
+// BANDE « SALLE PRÉCÉDENTE » (haut de page) : tablette / téléphone
+// Ici la bande réserve sa place sous la ligne (--hb-shift, via le padding de .ligne-h) ;
+// les cadres des héros raccourcissent d'autant : même hauteur totale, et cadres toujours
+// au même endroit d'une page à l'autre.
+// ============================================================
+@include tablet {
+  .ligne-h:has(.header-band) {
+    --hb-shift: calc(0.5rem + 34px);
+    padding-bottom: var(--hb-shift);
+  }
+  .header-band {
+    grid-template-columns: 1fr auto;
+    padding: 0 calc(2.5% + 14px);
+    &__fill {
+      left: calc(2.5% + 14px);
+      right: calc(2.5% + 14px);
+    }
+  }
+  .hero_dante,
+  .hero_conversation,
+  .hero_maladie {
+    height: calc(80svh - 0.5rem - 34px);
+  }
+}
+@include phone {
+  .header-band {
+    &__label,
+    &__num {
+      display: none;
+    }
+    &__room {
+      display: none;
+    }
+    &__hint {
+      justify-self: start;
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      line-height: 1.3;
+      white-space: normal; // le texte, plus long, peut passer sur deux lignes
+    }
+  }
+}
+
+// ============================================================
+// EN-TÊTE DE PAGE : écrans « presque desktop » (1025 – 1260px)
+// Avec `gap: 400px`, le bloc (Maxime Cordy / William Utermohlen / 2026) devient plus
+// large que l'écran : « Maxime Cordy » passait sur deux lignes et « 2026 » débordait
+// (défilement horizontal). On passe en 3 colonnes, à l'intérieur des lignes verticales.
+// ============================================================
+@media (min-width: 1025px) and (max-width: 1260px) {
+  .text-ligne,
+  .text-ligne-maladie,
+  .text-ligne-auto {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    gap: 1rem;
+    padding: 0 calc(6% + 1rem);
+    justify-content: stretch;
+    p,
+    h1 {
+      white-space: nowrap;
+    }
+    p:first-child {
+      justify-self: start;
+    }
+    p:last-child {
+      justify-self: end;
+    }
+    h1 {
+      justify-self: center;
+      text-align: center;
+    }
+  }
+}
+
+// ============================================================
+// TITRE + TEXTE ÉPINGLÉS (index « D'artiste à Art triste », Dante « 33 chants… »)
+// Sur desktop le titre flottait au-dessus du texte avec un margin-top en % de la LARGEUR
+// (-20 %) : selon le ratio de la fenêtre (1280x720, fenêtres basses…), il tombait sur le
+// texte (« Philadelphia 1933 » recouvert). Comme sur tablette, titre et texte forment
+// maintenant un seul groupe centré : ils ne peuvent plus se chevaucher.
+// ============================================================
+@media (min-width: 1025px) {
+  .pinned-wrapper {
+    flex-direction: column;
+    gap: clamp(1.5rem, 7vh, 4.5rem);
+  }
+  .pinned-wrapper .artiste {
+    position: relative;
+    top: auto;
+    margin: 0;
+    z-index: 10;
+  }
+  .pinned-wrapper .text-layer {
+    position: relative;
+    width: 100%;
+    h2 {
+      margin-left: auto;
+      margin-right: auto;
+    }
+  }
+}
+
+// ============================================================
+// TEXTE SOUS LE TITRE DES HÉROS — un seul style partout
+// (Accueil : durée de la visite ; Dante, Conversation, Maladie : phrase d'introduction)
+// Avant : chaque page avait sa largeur (40 / 50 / 60 %), sa distance au titre et ses tailles.
+// Maintenant : même taille, même distance, et une largeur limitée (le texte reste en bloc compact
+// au lieu de s'étirer sur toute la largeur de l'écran). Placé en dernier pour l'emporter.
+// ============================================================
+.hero_index .hero-duration,
+.hero_dante > h2,
+.hero_conversation > h2,
+.hero_maladie > h2 {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(30rem, 80%);
+  margin: 1.5rem 0 0;
+  font-family: Poppins, sans-serif;
+  font-size: clamp(0.95rem, 1.25vw, 1.125rem);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  text-align: center;
+  text-transform: none;
+  text-wrap: balance; // lignes de longueurs voisines
+  opacity: 1;
+}
+@include phone {
+  .hero_index .hero-duration,
+  .hero_dante > h2,
+  .hero_conversation > h2,
+  .hero_maladie > h2 {
+    max-width: 86%;
+    font-size: 0.95rem;
+    margin-top: 1.25rem;
   }
 }

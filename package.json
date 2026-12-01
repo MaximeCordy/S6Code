@@ -5,7 +5,7 @@
   "scripts": {
     "clean:output": "rimraf dist",
     "clean:cache": "rimraf .parcel-cache",
-    "dev": "npm run i18n && npm run clean:cache && parcel \"src/*.html\" \"src/en/*.html\" --dist-dir .dev-dist",
+    "dev": "node scripts/dev.mjs",
     "build": "npm run i18n:check && npm run clean:output && parcel build \"src/*.html\" \"src/en/*.html\" --public-url / --no-cache --no-source-maps",
     "postbuild": "cp -R public/. dist/",
     "preview": "npx --yes serve dist -l 4173",
@@ -32,9 +32,6 @@
     "node-html-parser": "^9.0.7",
     "parcel": "^2.12.0",
     "parcel-namer-rewrite": "^2.10.3-rc.2",
-    "posthtml-extend": "^0.6.5",
-    "posthtml-include": "^2.0.1",
-    "posthtml-inline-svg": "^0.2.0",
     "rimraf": "^6.0.1",
     "sass": "^1.69.5"
   },

@@ -30,26 +30,6 @@ body .page-maladie {
   stroke: var(--maladie);
 }
 
-.scroll-hint-maladie {
-  position: absolute;
-  bottom: 3rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--maladie);
-  font-size: 0.75rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.scroll-hint-maladie .line {
-  width: 1px;
-  height: 50px;
-  background: linear-gradient(to bottom, var(--maladie), transparent);
-  animation: pulse 2s ease-in-out infinite;
-}
-
 // ============================================================
 // SLIDER IMG
 // ============================================================
@@ -384,61 +364,4 @@ body .page-maladie {
   width: 100%;
   height: 100vh;
   overflow: hidden;
-
-  &-background {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
-    }
-  }
-
-  &-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2;
-    pointer-events: none;
-  }
-
-  &-content {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 2rem;
-    text-align: center;
-  }
-
-  &-title {
-    font-size: clamp(3rem, 12vw, 8rem);
-    font-weight: 700;
-    color: var(--text);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-  }
-
-  &-subtitle {
-    font-size: clamp(1rem, 3vw, 1.5rem);
-    font-weight: 300;
-    color: var(--text);
-    letter-spacing: 0.02em;
-  }
 }

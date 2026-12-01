@@ -3,6 +3,8 @@
 //
 //   node scripts/build-i18n.mjs            -> génère src/en/
 //   node scripts/build-i18n.mjs --strict   -> échoue si une phrase n'est pas traduite
+//   node scripts/build-i18n.mjs --watch    -> régénère src/en/ dès qu'une page ou le dictionnaire change
+//                                              (sert à `npm run dev` : sans cela les pages anglaises restent périmées)
 //
 // Dictionnaire : src/i18n/en.json  { "texte français normalisé": "English text" }
 // - une clé = le texte d'un élément (espaces normalisés) ou, pour un élément mêlant
@@ -20,8 +22,11 @@ const SRC = path.join(ROOT, "src");
 const OUT = path.join(SRC, "en");
 const BASE = "https://galerie-souvenirs.cordy-maxime.ch";
 const STRICT = process.argv.includes("--strict");
+const WATCH = process.argv.includes("--watch");
 
-const dict = JSON.parse(fs.readFileSync(path.join(SRC, "i18n", "en.json"), "utf8"));
+let dict = {};
+const loadDict = () => (dict = JSON.parse(fs.readFileSync(path.join(SRC, "i18n", "en.json"), "utf8")));
+loadDict();
 const norm = (s) => s.replace(/\s+/g, " ").trim();
 const INLINE = new Set(["em", "strong", "b", "i", "u", "br", "mark", "small"]);
 const SKIP_TAGS = new Set(["script", "style", "svg", "path"]);
@@ -91,54 +96,81 @@ function rewritePaths(root) {
   }
 }
 
-fs.rmSync(OUT, { recursive: true, force: true });
-fs.mkdirSync(OUT, { recursive: true });
+function run() {
+  // en mode watch on ne supprime pas le dossier (Parcel perdrait ses fichiers) : on réécrit seulement
+  // les pages dont le contenu change
+  if (!WATCH) fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+  loadDict();
+  missing.clear();
 
-const pages = fs.readdirSync(SRC).filter((f) => f.endsWith(".html") && f !== "404.html");
-for (const file of pages) {
-  const html = fs.readFileSync(path.join(SRC, file), "utf8");
-  const root = parse(html, { comment: true, blockTextElements: { script: true, style: true, pre: true } });
+  const pages = fs.readdirSync(SRC).filter((f) => f.endsWith(".html") && f !== "404.html");
+  for (const file of pages) {
+    const html = fs.readFileSync(path.join(SRC, file), "utf8");
+    const root = parse(html, { comment: true, blockTextElements: { script: true, style: true, pre: true } });
 
-  root.querySelector("html").setAttribute("lang", "en");
+    root.querySelector("html").setAttribute("lang", "en");
 
-  // --- <head> : titre + meta SEO
-  const head = root.querySelector("head");
-  const title = head.querySelector("title");
-  const tTitle = tr(norm(title.text), file + "@title");
-  if (tTitle != null) title.set_content(tTitle);
-  for (const m of head.querySelectorAll("meta")) {
-    const name = m.getAttribute("name") || m.getAttribute("property") || "";
-    const c = m.getAttribute("content");
-    if (c && SEO_META.test(name)) {
-      const en = tr(norm(c), file + "@meta");
-      if (en != null) m.setAttribute("content", en);
+    // --- <head> : titre + meta SEO
+    const head = root.querySelector("head");
+    const title = head.querySelector("title");
+    const tTitle = tr(norm(title.text), file + "@title");
+    if (tTitle != null) title.set_content(tTitle);
+    for (const m of head.querySelectorAll("meta")) {
+      const name = m.getAttribute("name") || m.getAttribute("property") || "";
+      const c = m.getAttribute("content");
+      if (c && SEO_META.test(name)) {
+        const en = tr(norm(c), file + "@meta");
+        if (en != null) m.setAttribute("content", en);
+      }
     }
+    const pageUrl = file === "index.html" ? "/en/" : `/en/${file}`;
+    head.querySelector('link[rel="canonical"]')?.setAttribute("href", BASE + pageUrl);
+    head.querySelector('meta[property="og:url"]')?.setAttribute("content", BASE + pageUrl);
+    head.querySelector('meta[property="og:locale"]')?.setAttribute("content", "en_GB");
+
+    // --- <body>
+    translateTree(root.querySelector("body"), file);
+
+    // --- bouton de langue : sur la page anglaise il ramène au français
+    const toggle = root.querySelector("#lang-toggle");
+    if (toggle) {
+      toggle.setAttribute("href", `../${file}`);
+      toggle.setAttribute("hreflang", "fr");
+      toggle.setAttribute("lang", "fr");
+      toggle.setAttribute("aria-label", "Passer en français");
+      toggle.set_content("FR");
+    }
+
+    rewritePaths(root);
+    const outFile = path.join(OUT, file);
+    const outHtml = root.toString();
+    if (!fs.existsSync(outFile) || fs.readFileSync(outFile, "utf8") !== outHtml) fs.writeFileSync(outFile, outHtml);
   }
-  const pageUrl = file === "index.html" ? "/en/" : `/en/${file}`;
-  head.querySelector('link[rel="canonical"]')?.setAttribute("href", BASE + pageUrl);
-  head.querySelector('meta[property="og:url"]')?.setAttribute("content", BASE + pageUrl);
-  head.querySelector('meta[property="og:locale"]')?.setAttribute("content", "en_GB");
 
-  // --- <body>
-  translateTree(root.querySelector("body"), file);
-
-  // --- bouton de langue : sur la page anglaise il ramène au français
-  const toggle = root.querySelector("#lang-toggle");
-  if (toggle) {
-    toggle.setAttribute("href", `../${file}`);
-    toggle.setAttribute("hreflang", "fr");
-    toggle.setAttribute("lang", "fr");
-    toggle.setAttribute("aria-label", "Passer en français");
-    toggle.set_content("FR");
+  console.log(`i18n : ${pages.length} pages anglaises générées dans src/en/`);
+  if (missing.size) {
+    console.warn(`\n⚠  ${missing.size} phrase(s) sans traduction (restent en français) :`);
+    for (const [k, w] of missing) console.warn(`   [${w}] ${k.slice(0, 90)}`);
+    if (STRICT) process.exit(1);
   }
-
-  rewritePaths(root);
-  fs.writeFileSync(path.join(OUT, file), root.toString());
 }
 
-console.log(`i18n : ${pages.length} pages anglaises générées dans src/en/`);
-if (missing.size) {
-  console.warn(`\n⚠  ${missing.size} phrase(s) sans traduction (restent en français) :`);
-  for (const [k, w] of missing) console.warn(`   [${w}] ${k.slice(0, 90)}`);
-  if (STRICT) process.exit(1);
+run();
+
+if (WATCH) {
+  let timer;
+  const rerun = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      try {
+        run();
+      } catch (e) {
+        console.error("i18n :", e.message);
+      }
+    }, 150);
+  };
+  fs.watch(SRC, (_, f) => f && f.endsWith(".html") && rerun());
+  fs.watch(path.join(SRC, "i18n"), rerun);
+  console.log("i18n : surveillance des pages et du dictionnaire (Ctrl+C pour arrêter)");
 }
